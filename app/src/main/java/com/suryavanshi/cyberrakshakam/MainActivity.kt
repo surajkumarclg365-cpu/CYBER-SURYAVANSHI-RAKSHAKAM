@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -159,6 +160,10 @@ fun CyberRakshakamApp() {
             if (selected == "Network") {
                 NetworkInfoScreen(
                     context = context,
+                    onBack = { selected = "Dashboard" }
+                )
+            } else if (selected == "Password") {
+                PasswordCheckerScreen(
                     onBack = { selected = "Dashboard" }
                 )
             } else {
@@ -381,5 +386,171 @@ fun FeatureCard(
                 fontSize = 13.sp
             )
         }
+    }
+}
+
+
+@Composable
+fun PasswordCheckerScreen(onBack: () -> Unit) {
+    var password by remember { mutableStateOf("") }
+
+    val hasLower = password.any { it.isLowerCase() }
+    val hasUpper = password.any { it.isUpperCase() }
+    val hasDigit = password.any { it.isDigit() }
+    val hasSpecial = password.any { !it.isLetterOrDigit() }
+    val longEnough = password.length >= 14
+
+    val passed = listOf(
+        hasLower, hasUpper, hasDigit, hasSpecial
+    ).count { it }
+
+    val strength = when {
+        password.isEmpty() -> "पासवर्ड दर्ज करें"
+        longEnough && passed >= 3 -> "मजबूत"
+        password.length >= 10 && passed >= 2 -> "मध्यम"
+        else -> "कमजोर"
+    }
+
+    val suggestions = buildList {
+        if (password.length < 14) add("कम से कम 14 अक्षरों का लंबा पासफ्रेज़ रखें।")
+        if (!hasLower) add("छोटे अक्षर शामिल करें।")
+        if (!hasUpper) add("बड़े अक्षर शामिल करें।")
+        if (!hasDigit) add("अंक शामिल करें।")
+        if (!hasSpecial) add("विशेष चिह्न शामिल करें।")
+        if (isEmpty()) add("अलग-अलग वेबसाइटों पर अलग पासवर्ड रखें।")
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = 12.dp)
+    ) {
+        Text(
+            text = "🔐 पासवर्ड परीक्षक",
+            color = Accent,
+            fontSize = 23.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "अपने पासवर्ड की मजबूती जाँचें",
+            color = White.copy(alpha = 0.7f)
+        )
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("पासवर्ड दर्ज करें") },
+            placeholder = { Text("अपना टेस्ट पासवर्ड लिखें") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation()
+        )
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = CardColor
+            ),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "पासवर्ड की स्थिति",
+                    color = Accent,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = strength,
+                    color = when (strength) {
+                        "मजबूत" -> Accent
+                        "मध्यम" -> Color.Yellow
+                        "कमजोर" -> Color.Red
+                        else -> White
+                    },
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = "लंबाई: ${password.length} अक्षर",
+                    color = White
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text(
+            text = "जाँच सूची",
+            color = Accent,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        val checks = listOf(
+            "कम से कम 14 अक्षर" to longEnough,
+            "छोटे अक्षर" to hasLower,
+            "बड़े अक्षर" to hasUpper,
+            "अंक" to hasDigit,
+            "विशेष चिह्न" to hasSpecial
+        )
+
+        checks.forEach { (label, passedCheck) ->
+            Text(
+                text = (if (passedCheck) "✓ " else "○ ") + label,
+                color = if (passedCheck) Accent else White,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = "सुरक्षा सुझाव",
+            color = Accent,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        suggestions.forEach {
+            Text(
+                text = "• $it",
+                color = White.copy(alpha = 0.8f),
+                modifier = Modifier.padding(vertical = 3.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = { password = "" },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("पासवर्ड साफ करें")
+        }
+
+        OutlinedButton(
+            onClick = onBack,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("← Dashboard पर वापस जाएँ")
+        }
+
+        Text(
+            text = "गोपनीयता: जाँच इसी फोन पर होती है। पासवर्ड सेव या इंटरनेट पर भेजा नहीं जाता।",
+            color = Accent,
+            fontSize = 12.sp
+        )
     }
 }
